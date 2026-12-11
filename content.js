@@ -3,28 +3,29 @@ function extractPosts() {
   const posts = [];
 
   for (const article of articles) {
-    // Skip comments/replies, which are nested [role="article"] elements inside a post
+    // Skip nested [role="article"] elements (comments/replies)
     if (article.parentElement?.closest('[role="article"]')) continue;
 
-    const linkEl =
-      article.querySelector('a[href*="/posts/"]') ||
-      article.querySelector('a[href*="permalink"]') ||
-      article.querySelector('a[href*="/groups/"][href*="/permalink/"]');
+    // Skip elements explicitly labeled as comments or replies
+    const ariaLabel = (article.getAttribute("aria-label") || "").toLowerCase();
+    if (/^(comment|commento|reply|risposta)/.test(ariaLabel)) continue;
+
+    // Require a real post permalink (and ignore comment links with comment_id=)
+    const linkEl = Array.from(
+      article.querySelectorAll('a[href*="/posts/"], a[href*="/permalink/"], a[href*="permalink.php"]')
+    ).find((a) => !a.href.includes("comment_id="));
+
+    if (!linkEl?.href) continue;
 
     const text = (article.innerText || "").trim();
     if (!text) continue;
 
     let id = null;
-    if (linkEl?.href) {
-      try {
-        const url = new URL(linkEl.href);
-        id = url.pathname;
-      } catch {
-        id = linkEl.href;
-      }
-    } else {
-      // Fallback hash from first 120 chars if permalink isn't rendered yet
-      id = `text_${text.slice(0, 120)}`;
+    try {
+      const url = new URL(linkEl.href);
+      id = url.pathname;
+    } catch {
+      id = linkEl.href;
     }
 
     posts.push({ id, text });
