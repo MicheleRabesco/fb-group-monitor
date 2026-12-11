@@ -1,5 +1,6 @@
 const toggleEnabled = document.getElementById("toggleEnabled");
 const statusText = document.getElementById("statusText");
+const lastCheckText = document.getElementById("lastCheckText");
 const groupsInput = document.getElementById("groupsInput");
 const excludeInput = document.getElementById("excludeInput");
 const includeInput = document.getElementById("includeInput");
@@ -26,7 +27,10 @@ function showFeedback(msg) {
 }
 
 async function loadSettings() {
-  const { settings } = await chrome.storage.local.get("settings");
+  const { settings, lastCheck } = await chrome.storage.local.get(["settings", "lastCheck"]);
+  if (lastCheck?.time) {
+    lastCheckText.textContent = `Ultimo controllo: ${lastCheck.time} (${lastCheck.foundCount} post letti)`;
+  }
   if (!settings) return;
   const intervalSec = Math.max(10, Number(settings.intervalSec) || 45);
   toggleEnabled.checked = Boolean(settings.enabled);

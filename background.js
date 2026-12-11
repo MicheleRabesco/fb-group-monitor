@@ -179,7 +179,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // Keep last 500 seen IDs to avoid unbounded storage growth
       const trimmed = Array.from(seenPostIds).slice(-500);
       seenPostIds = new Set(trimmed);
-      await chrome.storage.local.set({ seenPostIds: trimmed });
+      await chrome.storage.local.set({
+        seenPostIds: trimmed,
+        lastCheck: {
+          time: new Date().toLocaleTimeString("it-IT"),
+          foundCount: (message.posts || []).length
+        }
+      });
 
       if (newFound) {
         const priority = isPriorityPost(newFound.text, settings);
