@@ -1,0 +1,80 @@
+const toggleEnabled = document.getElementById("toggleEnabled");
+const statusText = document.getElementById("statusText");
+const groupsInput = document.getElementById("groupsInput");
+const excludeInput = document.getElementById("excludeInput");
+const includeInput = document.getElementById("includeInput");
+const saveBtn = document.getElementById("saveBtn");
+const clearSeenBtn = document.getElementById("clearSeenBtn");
+const feedback = document.getElementById("feedback");
+
+function updateStatusUI(enabled) {
+  statusText.textContent = enabled
+    ? "Monitoraggio attivo (ogni 35-55s)"
+    : "Monitoraggio disattivato";
+  statusText.classList.toggle("active", enabled);
+}
+
+function showFeedback(msg) {
+  feedback.textContent = msg;
+  setTimeout(() => {
+    feedback.textContent = "";
+  }, 2500);
+}
+
+async function loadSettings() {
+  const { settings } = await chrome.storage.local.get("settings");
+  if (!settings) return;
+  toggleEnabled.checked = Boolean(settings.enabled);
+  updateStatusUI(Boolean(settings.enabled));
+  groupsInput.value = (settings.groups || []).join("\n");
+  excludeInput.value = (settings.excludeKeywords || []).join(", ");
+  includeInput.value = (settings.includeKeywords || []).join(", ");
+}
+
+async function saveSettings(triggerPoll = false) {
+  const { settings: existing } = await chrome.storage.local.get("settings");
+  const groups = groupsInput.value
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const excludeKeywords = excludeInput.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const includeKeywords = includeInput.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const updated = {
+    ...(existing || {}),
+    enabled: toggleEnabled.checked,
+    groups,
+    excludeKeywords,
+    includeKeywords,
+    minIntervalSec: existing?.minIntervalSec || 35,
+    maxIntervalSec: existing?.maxIntervalSec || 55
+  };
+
+  await chrome.storage.local.set({ settings: updated });
+  updateStatusUI(updated.enabled);
+
+  if (triggerPoll) {
+    chrome.runtime.sendMessage({
+      type: updated.enabled ? "START_MONITORING" : "STOP_MONITORING"
+    });
+  }
+}
+
+toggleEnabled.addEventListener("change", () => saveSettings(true));
+saveBtn.addEventListener("click", async () => {
+  await saveSettings(toggleEnabled.checked);
+  showFeedback("Impostazioni salvate!");
+});
+
+clearSeenBtn.addEventListener("click", async () => {
+  await chrome.storage.local.set({ seenPostIds: [] });
+  showFeedback("Cronologia post visti azzerata.");
+});
+
+loadSettings();

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FB Group Monitor</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>FB Group Monitor</h1>
+        <label class="switch">
+          <input type="checkbox" id="toggleEnabled" />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <p id="statusText" class="status">Monitoraggio disattivato</p>
+
+      <section>
+        <label for="groupsInput">URL dei gruppi Facebook (uno per riga)</label>
+        <textarea
+          id="groupsInput"
+          rows="4"
+          placeholder="https://www.facebook.com/groups/tuogruppo/"
+        ></textarea>
+      </section>
+
+      <section>
+        <label for="excludeInput">Escludi parole (separate da virgola)</label>
+        <input
+          type="text"
+          id="excludeInput"
+          placeholder="cerco, scambio"
+        />
+      </section>
+
+      <section>
+        <label for="includeInput">Includi solo parole (opzionale, separate da virgola)</label>
+        <input
+          type="text"
+          id="includeInput"
+          placeholder="bici, scrivania, gratis"
+        />
+      </section>
+
+      <div class="actions">
+        <button id="saveBtn" class="primary">Salva impostazioni</button>
+        <button id="clearSeenBtn" class="secondary">Reset post visti</button>
+      </div>
+      <p id="feedback" class="feedback"></p>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

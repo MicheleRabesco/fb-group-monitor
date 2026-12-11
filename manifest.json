@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "FB Group Monitor",
+  "version": "1.0.0",
+  "description": "Monitora gruppi Facebook in background e notifica istantaneamente i nuovi post.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "tabs",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://www.facebook.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FB Group Monitor"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.facebook.com/groups/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
