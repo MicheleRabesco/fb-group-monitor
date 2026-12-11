@@ -3,6 +3,9 @@ function extractPosts() {
   const posts = [];
 
   for (const article of articles) {
+    // Skip comments/replies, which are nested [role="article"] elements inside a post
+    if (article.parentElement?.closest('[role="article"]')) continue;
+
     const linkEl =
       article.querySelector('a[href*="/posts/"]') ||
       article.querySelector('a[href*="permalink"]') ||
