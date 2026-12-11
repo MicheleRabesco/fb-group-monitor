@@ -6,8 +6,7 @@ const DEFAULT_SETTINGS = {
   includeKeywords: [],
   telegramBotToken: "",
   telegramChatId: "",
-  minIntervalSec: 35,
-  maxIntervalSec: 55
+  intervalSec: 45
 };
 
 let seenPostIds = new Set();
@@ -84,7 +83,10 @@ async function pollGroups() {
     }
   }
 
-  scheduleNextPoll(settings.minIntervalSec, settings.maxIntervalSec);
+  const baseSec = Math.max(10, Number(settings.intervalSec) || 45);
+  const minSec = Math.max(10, Math.round(baseSec * 0.9));
+  const maxSec = Math.max(minSec + 2, Math.round(baseSec * 1.1));
+  scheduleNextPoll(minSec, maxSec);
 }
 
 function isExcluded(text, settings) {

@@ -3,6 +3,7 @@ const statusText = document.getElementById("statusText");
 const groupsInput = document.getElementById("groupsInput");
 const excludeInput = document.getElementById("excludeInput");
 const includeInput = document.getElementById("includeInput");
+const intervalSecInput = document.getElementById("intervalSecInput");
 const tgTokenInput = document.getElementById("tgTokenInput");
 const tgChatIdInput = document.getElementById("tgChatIdInput");
 const saveBtn = document.getElementById("saveBtn");
@@ -10,9 +11,9 @@ const testTgBtn = document.getElementById("testTgBtn");
 const clearSeenBtn = document.getElementById("clearSeenBtn");
 const feedback = document.getElementById("feedback");
 
-function updateStatusUI(enabled) {
+function updateStatusUI(enabled, intervalSec = 45) {
   statusText.textContent = enabled
-    ? "Monitoraggio attivo (ogni 35-55s)"
+    ? `Monitoraggio attivo (ogni ~${intervalSec}s)`
     : "Monitoraggio disattivato";
   statusText.classList.toggle("active", enabled);
 }
@@ -27,11 +28,13 @@ function showFeedback(msg) {
 async function loadSettings() {
   const { settings } = await chrome.storage.local.get("settings");
   if (!settings) return;
+  const intervalSec = Math.max(10, Number(settings.intervalSec) || 45);
   toggleEnabled.checked = Boolean(settings.enabled);
-  updateStatusUI(Boolean(settings.enabled));
+  updateStatusUI(Boolean(settings.enabled), intervalSec);
   groupsInput.value = (settings.groups || []).join("\n");
   excludeInput.value = (settings.excludeKeywords || []).join(", ");
   includeInput.value = (settings.includeKeywords || []).join(", ");
+  intervalSecInput.value = String(intervalSec);
   tgTokenInput.value = settings.telegramBotToken || "";
   tgChatIdInput.value = settings.telegramChatId || "";
 }
@@ -51,20 +54,22 @@ async function saveSettings(triggerPoll = false) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const intervalSec = Math.max(10, Number(intervalSecInput.value) || 45);
+  intervalSecInput.value = String(intervalSec);
+
   const updated = {
     ...(existing || {}),
     enabled: toggleEnabled.checked,
     groups,
     excludeKeywords,
     includeKeywords,
+    intervalSec,
     telegramBotToken: tgTokenInput.value.trim(),
-    telegramChatId: tgChatIdInput.value.trim(),
-    minIntervalSec: existing?.minIntervalSec || 35,
-    maxIntervalSec: existing?.maxIntervalSec || 55
+    telegramChatId: tgChatIdInput.value.trim()
   };
 
   await chrome.storage.local.set({ settings: updated });
-  updateStatusUI(updated.enabled);
+  updateStatusUI(updated.enabled, updated.intervalSec);
 
   if (triggerPoll) {
     chrome.runtime.sendMessage({

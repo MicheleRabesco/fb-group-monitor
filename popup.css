@@ -50,7 +50,8 @@ label {
 }
 
 textarea,
-input[type="text"] {
+input[type="text"],
+input[type="number"] {
   width: 100%;
   padding: 8px;
   border: 1px solid #ccd0d5;
