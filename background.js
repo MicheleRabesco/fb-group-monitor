@@ -77,7 +77,11 @@ async function pollGroups() {
     const existingTab = tabs.find((t) => t.url && t.url.includes(baseGroupPath));
 
     if (existingTab) {
-      await chrome.tabs.update(existingTab.id, { url: targetUrl });
+      if (existingTab.url === targetUrl) {
+        await chrome.tabs.reload(existingTab.id);
+      } else {
+        await chrome.tabs.update(existingTab.id, { url: targetUrl });
+      }
     } else {
       await chrome.tabs.create({ url: targetUrl, active: false });
     }
