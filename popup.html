@@ -37,17 +37,36 @@
       </section>
 
       <section>
-        <label for="includeInput">Includi solo parole (opzionale, separate da virgola)</label>
+        <label for="includeInput">Parole prioritarie (opzionale, separate da virgola)</label>
         <input
           type="text"
           id="includeInput"
-          placeholder="bici, scrivania, gratis"
+          placeholder="mobile, bici, scrivania"
+        />
+      </section>
+
+      <section>
+        <label for="tgTokenInput">Telegram Bot Token (opzionale)</label>
+        <input
+          type="text"
+          id="tgTokenInput"
+          placeholder="123456:ABC-DEF..."
+        />
+      </section>
+
+      <section>
+        <label for="tgChatIdInput">Telegram Chat ID (opzionale)</label>
+        <input
+          type="text"
+          id="tgChatIdInput"
+          placeholder="123456789"
         />
       </section>
 
       <div class="actions">
         <button id="saveBtn" class="primary">Salva impostazioni</button>
-        <button id="clearSeenBtn" class="secondary">Reset post visti</button>
+        <button id="testTgBtn" class="secondary">Testa Telegram</button>
+        <button id="clearSeenBtn" class="secondary">Reset visti</button>
       </div>
       <p id="feedback" class="feedback"></p>
     </div>

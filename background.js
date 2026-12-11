@@ -4,6 +4,8 @@ const DEFAULT_SETTINGS = {
   groups: [],
   excludeKeywords: ["cerco", "scambio"],
   includeKeywords: [],
+  telegramBotToken: "",
+  telegramChatId: "",
   minIntervalSec: 35,
   maxIntervalSec: 55
 };
@@ -85,17 +87,38 @@ async function pollGroups() {
   scheduleNextPoll(settings.minIntervalSec, settings.maxIntervalSec);
 }
 
-function matchesFilters(text, settings) {
+function isExcluded(text, settings) {
   const lower = (text || "").toLowerCase();
   const excludes = (settings.excludeKeywords || []).map((k) => k.trim().toLowerCase()).filter(Boolean);
-  if (excludes.some((kw) => lower.includes(kw))) {
-    return false;
+  return excludes.some((kw) => lower.includes(kw));
+}
+
+function isPriorityPost(text, settings) {
+  const lower = (text || "").toLowerCase();
+  const priorities = (settings.includeKeywords || []).map((k) => k.trim().toLowerCase()).filter(Boolean);
+  return priorities.length > 0 && priorities.some((kw) => lower.includes(kw));
+}
+
+async function sendTelegramMessage(text, settings) {
+  const token = (settings.telegramBotToken || "").trim();
+  const chatId = (settings.telegramChatId || "").trim();
+  if (!token || !chatId) return { ok: false, reason: "missing_config" };
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        disable_web_page_preview: false
+      })
+    });
+    const data = await res.json();
+    return { ok: Boolean(data.ok), error: data.description };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
-  const includes = (settings.includeKeywords || []).map((k) => k.trim().toLowerCase()).filter(Boolean);
-  if (includes.length > 0 && !includes.some((kw) => lower.includes(kw))) {
-    return false;
-  }
-  return true;
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -120,6 +143,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  if (message.type === "TEST_TELEGRAM") {
+    (async () => {
+      await initState();
+      const { settings } = await chrome.storage.local.get("settings");
+      const result = await sendTelegramMessage("✅ FB Group Monitor: notifica Telegram configurata correttamente!", settings || {});
+      sendResponse(result);
+    })();
+    return true;
+  }
+
   if (message.type === "POSTS_DETECTED") {
     (async () => {
       await initState();
@@ -131,7 +164,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!post.id || seenPostIds.has(post.id)) continue;
         seenPostIds.add(post.id);
 
-        if (matchesFilters(post.text, settings)) {
+        if (!isExcluded(post.text, settings)) {
           newFound = post;
           break;
         }
@@ -143,15 +176,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       await chrome.storage.local.set({ seenPostIds: trimmed });
 
       if (newFound) {
+        const priority = isPriorityPost(newFound.text, settings);
         await playNotificationSound();
+
+        const title = priority ? "🔥 PRIORITÀ: Nuovo post nel gruppo!" : "Nuovo post nel gruppo!";
+        const snippet = (newFound.text || "Nuovo oggetto disponibile (solo immagine/senza testo)").slice(0, 140);
         const notifId = `post_${Date.now()}`;
+
         chrome.notifications.create(notifId, {
           type: "basic",
           iconUrl: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%231877F2'/><text x='50%' y='55%' font-size='36' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>FB</text></svg>",
-          title: "Nuovo post nel gruppo!",
-          message: (newFound.text || "Nuovo oggetto disponibile").slice(0, 140),
+          title,
+          message: snippet,
           priority: 2
         });
+
+        const tabUrl = sender.tab?.url || "";
+        const tgText = `${title}\n\n${snippet}${tabUrl ? `\n\n🔗 ${tabUrl}` : ""}`;
+        await sendTelegramMessage(tgText, settings);
 
         if (sender.tab?.id) {
           await chrome.tabs.update(sender.tab.id, { active: true });

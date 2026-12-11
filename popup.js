@@ -3,7 +3,10 @@ const statusText = document.getElementById("statusText");
 const groupsInput = document.getElementById("groupsInput");
 const excludeInput = document.getElementById("excludeInput");
 const includeInput = document.getElementById("includeInput");
+const tgTokenInput = document.getElementById("tgTokenInput");
+const tgChatIdInput = document.getElementById("tgChatIdInput");
 const saveBtn = document.getElementById("saveBtn");
+const testTgBtn = document.getElementById("testTgBtn");
 const clearSeenBtn = document.getElementById("clearSeenBtn");
 const feedback = document.getElementById("feedback");
 
@@ -29,6 +32,8 @@ async function loadSettings() {
   groupsInput.value = (settings.groups || []).join("\n");
   excludeInput.value = (settings.excludeKeywords || []).join(", ");
   includeInput.value = (settings.includeKeywords || []).join(", ");
+  tgTokenInput.value = settings.telegramBotToken || "";
+  tgChatIdInput.value = settings.telegramChatId || "";
 }
 
 async function saveSettings(triggerPoll = false) {
@@ -52,6 +57,8 @@ async function saveSettings(triggerPoll = false) {
     groups,
     excludeKeywords,
     includeKeywords,
+    telegramBotToken: tgTokenInput.value.trim(),
+    telegramChatId: tgChatIdInput.value.trim(),
     minIntervalSec: existing?.minIntervalSec || 35,
     maxIntervalSec: existing?.maxIntervalSec || 55
   };
@@ -75,6 +82,17 @@ saveBtn.addEventListener("click", async () => {
 clearSeenBtn.addEventListener("click", async () => {
   await chrome.storage.local.set({ seenPostIds: [] });
   showFeedback("Cronologia post visti azzerata.");
+});
+
+testTgBtn.addEventListener("click", async () => {
+  await saveSettings(false);
+  chrome.runtime.sendMessage({ type: "TEST_TELEGRAM" }, (res) => {
+    if (res?.ok) {
+      showFeedback("Messaggio Telegram inviato!");
+    } else {
+      showFeedback(`Errore Telegram: ${res?.error || res?.reason || "verifica token/chat ID"}`);
+    }
+  });
 });
 
 loadSettings();
